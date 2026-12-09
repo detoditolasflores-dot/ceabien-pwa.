@@ -21,7 +21,7 @@ function Brand({small=false}) {
 
 function Auth({onLogin}) {
   const [mode,setMode] = useState('login')
-  const [phone,setPhone] = useState('+52')
+  const [email,setEmail] = useState('')
   const [password,setPassword] = useState('')
   const [name,setName] = useState('')
   const [busy,setBusy] = useState(false)
@@ -32,17 +32,16 @@ function Auth({onLogin}) {
     e.preventDefault(); setBusy(true); setError(''); setInfo('')
     try {
       if (!supabaseReady) throw new Error('Primero configura las variables de Supabase en el archivo .env.')
-      const cleanPhone = phone.replace(/[^\d+]/g,'')
       if (mode === 'register') {
         const {data,error} = await supabase.auth.signUp({
-          phone: cleanPhone, password,
+          email: email.trim().toLowerCase(), password,
           options: { data: { nombre: name } }
         })
         if (error) throw error
-        setInfo(data.session ? 'Registro recibido. Tu cuenta quedará pendiente de aprobación.' : 'Revisa el proceso de verificación SMS configurado en Supabase. Después podrás iniciar sesión cuando el administrador apruebe tu cuenta.')
+        setInfo(data.session ? 'Solicitud recibida. Tu cuenta quedará pendiente de aprobación administrativa.' : 'Registro creado. Si la confirmación por correo está activada, revisa tu bandeja de entrada. Después podrás iniciar sesión cuando el administrador apruebe tu cuenta.')
         setMode('login')
       } else {
-        const {data,error} = await supabase.auth.signInWithPassword({ phone: cleanPhone, password })
+        const {data,error} = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
         if (error) throw error
         const {data:profile,error:profileError} = await supabase.from('perfiles').select('*').eq('id',data.user.id).single()
         if (profileError) throw profileError
@@ -70,10 +69,10 @@ function Auth({onLogin}) {
       <div className="auth-card">
         <div className="eyebrow muted">{mode === 'login' ? 'ACCESO SEGURO' : 'INCORPORACIÓN AL EQUIPO'}</div>
         <h2>{mode === 'login' ? 'Bienvenido' : 'Crear cuenta'}</h2>
-        <p className="muted">{mode === 'login' ? 'Ingresa tus datos para acceder al espacio de trabajo.' : 'Registra tus datos. El acceso requiere aprobación administrativa.'}</p>
+        <p className="muted">{mode === 'login' ? 'Ingresa tu correo y contraseña para acceder al espacio de trabajo.' : 'Registra tu nombre, correo y contraseña. El acceso requiere aprobación administrativa.'}</p>
         <form onSubmit={submit}>
           {mode === 'register' && <label>Nombre completo<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nombre y apellidos" required /></label>}
-          <label>Número de celular<input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+52 951 123 4567" autoComplete="tel" required /></label>
+          <label>Correo electrónico<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@correo.com" autoComplete="email" required /></label>
           <label>Contraseña<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Ingresa tu contraseña" minLength="6" required /></label>
           {error && <div className="alert error">{error}</div>}
           {info && <div className="alert success">{info}</div>}
@@ -202,7 +201,7 @@ function ModulePage({active,isAdmin,profile,tasks,team,refresh,setModal,setToast
   }
   if(active==='Tareas') return <div className="module-view"><div className="page-heading"><div><div className="eyebrow muted">GESTIÓN OPERATIVA</div><h1>{cfg[0]}</h1><p>{cfg[1]}</p></div>{isAdmin&&<button className="primary-btn" onClick={()=>setModal(true)}><Plus size={17}/> Nueva tarea</button>}</div><div className="surface table-surface"><div className="filter-bar"><div className="searchbox"><Search size={16}/><input placeholder="Buscar tareas..." value={search} onChange={e=>setSearch(e.target.value)}/></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="todos">Todos los estados</option><option value="pendiente">Pendientes</option><option value="en_proceso">En proceso</option><option value="completada">Completadas</option></select></div><div className="table-wrap"><table><thead><tr><th>TAREA</th><th>RESPONSABLE</th><th>PRIORIDAD</th><th>FECHA LÍMITE</th><th>ESTADO</th></tr></thead><tbody>{tasks.filter(t=>(filter==='todos'||t.estado===filter)&&t.titulo.toLowerCase().includes(search.toLowerCase())).map(t=><tr key={t.id}><td><b>{t.titulo}</b><small>{t.descripcion}</small></td><td>{t.responsable?.nombre||'—'}</td><td><span className={`priority ${t.prioridad}`}>{t.prioridad}</span></td><td>{t.fecha_limite||'—'}</td><td><StatePill state={t.estado}/></td></tr>)}</tbody></table>{!tasks.length&&<Empty text="No hay tareas para mostrar."/ >}</div></div></div>
   return <div className="module-view"><div className="page-heading"><div><div className="eyebrow muted">CEABIEN · GESTIÓN</div><h1>{cfg[0]}</h1><p>{cfg[2]}</p></div>{canCreate&&active!=='Equipo'&&<button className="primary-btn" onClick={()=>setShow(true)}><Plus size={17}/>{addLabel}</button>}</div>
-    {active==='Equipo'&&<div className="surface table-surface"><div className="surface-head"><div><h3>Integrantes registrados</h3><p>Administra el acceso a la plataforma</p></div><Users size={18}/></div>{records.map(p=><div className="team-row" key={p.id}><div className="avatar">{p.nombre?.[0]||'U'}</div><div className="task-info"><b>{p.nombre}</b><small>{p.celular} · {p.rol}</small></div>{p.aprobado?<span className="state-pill done">Aprobado</span>:<button className="small-btn" onClick={async()=>{const {error}=await supabase.from('perfiles').update({aprobado:true}).eq('id',p.id);if(error)setToast(error.message);else{setToast('Integrante aprobado.');const {data}=await supabase.from('perfiles').select('*').order('orden_rotacion');setRecords(data||[])}}}>Aprobar</button>}</div>)}</div>}
+    {active==='Equipo'&&<div className="surface table-surface"><div className="surface-head"><div><h3>Integrantes registrados</h3><p>Administra el acceso a la plataforma</p></div><Users size={18}/></div>{records.map(p=><div className="team-row" key={p.id}><div className="avatar">{p.nombre?.[0]||'U'}</div><div className="task-info"><b>{p.nombre}</b><small>{p.correo || p.celular || 'Sin correo'} · {p.rol}</small></div>{p.aprobado?<span className="state-pill done">Aprobado</span>:<button className="small-btn" onClick={async()=>{const {error}=await supabase.from('perfiles').update({aprobado:true}).eq('id',p.id);if(error)setToast(error.message);else{setToast('Integrante aprobado.');const {data}=await supabase.from('perfiles').select('*').order('orden_rotacion');setRecords(data||[])}}}>Aprobar</button>}</div>)}</div>}
     {active!=='Equipo'&&<div className="record-grid">{records.map(r=><article className="record-card" key={r.id}><div className="record-top"><span className="eyebrow muted">{active.toUpperCase()}</span><span className="record-date">{r.fecha||r.fecha_inicio||r.created_at?.slice(0,10)||''}</span></div><h3>{r.titulo||r.pregunta||r.nombre||r.actividad||'Registro'}</h3><p>{r.contenido||r.descripcion||r.notas||r.telefono||''}</p>{active==='Encuestas'&&<small>{r.fecha_cierre?`Cierra: ${r.fecha_cierre}`:'Encuesta institucional'}</small>}</article>)}{!records.length&&<div className="surface"><Empty text="Todavía no hay registros en esta sección."/></div>}</div>}
     {show&&<div className="modal-backdrop"><form className="modal" onSubmit={save}><div className="modal-head"><div><div className="eyebrow muted">CEABIEN</div><h2>{addLabel}</h2></div><button type="button" className="icon-btn" onClick={()=>setShow(false)}><X/></button></div>{active==='Bitácora'&&<><label>Actividad<input required onChange={e=>setForm({...form,actividad:e.target.value})}/></label><label>Notas<textarea onChange={e=>setForm({...form,notas:e.target.value})}/></label><label>Fecha<input type="date" required onChange={e=>setForm({...form,fecha:e.target.value})}/></label></>}
     {active==='Calendario'&&<><label>Título<input required onChange={e=>setForm({...form,titulo:e.target.value})}/></label><label>Descripción<textarea onChange={e=>setForm({...form,descripcion:e.target.value})}/></label><div className="form-row"><label>Tipo<select onChange={e=>setForm({...form,tipo:e.target.value})}><option value="reunion">Reunión</option><option value="visita">Visita</option><option value="fecha_importante">Fecha importante</option></select></label><label>Fecha y hora<input type="datetime-local" required onChange={e=>setForm({...form,fecha_inicio:e.target.value})}/></label></div></>}

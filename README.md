@@ -16,7 +16,7 @@ Aplicación React + Vite preparada para Netlify como PWA y conectada a Supabase.
 6. En Project Settings > API copia Project URL y la publishable key (o anon key heredada).
 7. Crea un bucket privado llamado `ceabien-archivos` si vas a usar almacenamiento de documentos. Configura políticas de Storage antes de subir archivos.
 
-**Importante:** el primer usuario que se registre será administrador y quedará aprobado automáticamente. Los siguientes quedan como miembros pendientes. Registra primero el celular del administrador. El trigger asigna el primer rol en el servidor; no confíes en datos enviados por el navegador para decidir roles.
+**Importante:** el primer usuario que se registre será administrador y quedará aprobado automáticamente. Los siguientes quedan como miembros pendientes. Registra primero el correo del administrador. El trigger asigna el primer rol en el servidor; no confíes en datos enviados por el navegador para decidir roles.
 
 ## 3. Ejecutar localmente
 ```bash
@@ -45,7 +45,7 @@ El archivo `netlify.toml` ya contiene la configuración de build y el fallback d
 
 ## 5. Notas de alcance de esta primera entrega
 Incluye:
-- Login y registro por celular + contraseña.
+- Login y registro por correo electrónico + contraseña.
 - Bloqueo de acceso hasta aprobación.
 - Panel institucional adaptable.
 - Resumen de tareas, integrantes y avisos.
@@ -61,3 +61,9 @@ Antes de usarlo con información real, completar y probar los flujos de votació
 - El límite de cinco integrantes debe validarse también en el servidor antes de producción; el frontend no es un control de seguridad.
 - El flujo de primer administrador debe probarse con registro simultáneo y con usuarios eliminados.
 - Para cuentas telefónicas, Supabase Auth requiere formato E.164, por ejemplo `+529511234567`.
+
+
+## Migrar una instalación existente de celular a correo
+Si ya ejecutaste el SQL anterior en Supabase, NO vuelvas a ejecutar todo `schema.sql`.
+En su lugar, abre `supabase/migration_email_login.sql` y ejecútalo una sola vez en Supabase > SQL Editor.
+Después, sube los archivos actualizados a GitHub para que Netlify vuelva a compilar.

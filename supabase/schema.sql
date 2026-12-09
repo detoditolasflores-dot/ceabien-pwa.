@@ -5,6 +5,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.perfiles (
   id uuid primary key references auth.users(id) on delete cascade,
   celular text unique,
+  correo text unique,
   nombre text not null default '',
   rol text not null default 'miembro' check (rol in ('admin','miembro')),
   aprobado boolean not null default false,
@@ -35,11 +36,11 @@ begin
     esta_aprobado := false;
   end if;
 
-  insert into public.perfiles (id, celular, nombre, rol, aprobado, orden_rotacion)
+  insert into public.perfiles (id, correo, nombre, rol, aprobado, orden_rotacion)
   values (
     new.id,
-    new.phone,
-    coalesce(new.raw_user_meta_data->>'nombre', new.phone),
+    new.email,
+    coalesce(new.raw_user_meta_data->>'nombre', new.email),
     nuevo_rol,
     esta_aprobado,
     total_perfiles + 1
